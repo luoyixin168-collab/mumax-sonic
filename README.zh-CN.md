@@ -41,6 +41,12 @@ python launch.py --field-demo opposite_pair --no-audio
 
 Linux / Xvfb 无声截图。小窗口中顶部操作固定，下方可用滚动条或 Tab 浏览。
 
+### 音色 A/B 对照
+
+运行 `python launch.py`，调低系统音量，点击「音色 A/B 对照」。主窗口会静音。选择单声源移动、正负双声源或移动关注区，再选择削弱二次谐波或正负声部频谱对比。点击「开始 A/B」，依次听基线 A 和候选 B，各 4 秒。按 Esc 或「停止」可随时中断。运行 `python launch.py --no-audio` 可无声演练。
+
+两段使用同一组合成数据，强度参考固定为 1，总增益 0.04 按两路分摊。日常使用仍默认 220/330 Hz 基线。可复制[试听记录表](docs/timbre-feedback.md)填写实际听感。
+
 ## 接入正在运行的仿真
 
 仿真可以先于 MuMax-Sonic 启动。运行一条命令：

@@ -62,6 +62,11 @@ class AudioConfig:
     dll_path: str | None = None
     device_name: str | None = None
     hrtf: bool = True
+    timbre: str = "baseline"
+
+    def __post_init__(self):
+        if self.timbre not in ("baseline", "reduced", "contrast"):
+            raise ValueError("unknown timbre")
 
 
 @dataclass
@@ -184,8 +189,8 @@ class _AL:
         self.c_short = c_short
 
 
-def _tone_pcm(sign: int) -> tuple[Any, int]:
-    """Create an equal-RMS, equal-peak periodic mono clip for a sign channel."""
+def _tone_pcm(sign: int, timbre: str = "baseline") -> tuple[Any, int]:
+    """Calibrate a periodic carrier once, before any scientific gains are applied."""
     if sign not in (-1, 1):
         raise ValueError("sign must be -1 or +1")
     # Integer cycle counts per 100 ms make the loop continuous.  Harmonic
@@ -193,7 +198,13 @@ def _tone_pcm(sign: int) -> tuple[Any, int]:
     # as a physical sign encoding.
     count = _SAMPLE_RATE // 10
     base = 220 if sign > 0 else 330
-    values = [sin(tau * base * index / _SAMPLE_RATE) + 0.38 * sin(tau * 2 * base * index / _SAMPLE_RATE)
+    harmonic, amplitude = {
+        "baseline": (2, 0.38),
+        "reduced": (2, 0.08),
+        "contrast": (2 if sign > 0 else 3, 0.30),
+    }[timbre]
+    values = [sin(tau * base * index / _SAMPLE_RATE)
+              + amplitude * sin(tau * harmonic * base * index / _SAMPLE_RATE)
               for index in range(count)]
     rms = sqrt(sum(value * value for value in values) / count)
     scale = 0.25 / rms
@@ -419,7 +430,7 @@ class AudioEngine:
             for sign in (-1, 1):
                 buffer_id = ctypes.c_uint()
                 al.alGenBuffers(1, ctypes.byref(buffer_id))
-                pcm, rate = _tone_pcm(sign)
+                pcm, rate = _tone_pcm(sign, self._config.timbre)
                 al.alBufferData(buffer_id.value, AL_FORMAT_MONO16, ctypes.cast(pcm, ctypes.c_void_p), ctypes.sizeof(pcm), rate)
                 buffers[sign] = buffer_id.value
             if not self._check_al_error(al, "tone buffer upload"):

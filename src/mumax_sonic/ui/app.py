@@ -169,7 +169,12 @@ class SonicApp:
 
         shell = ttk.Frame(w, padding=14)
         shell.pack(fill="x")
-        ttk.Label(shell, text="MuMax-Sonic", style="Title.TLabel").pack(anchor="w")
+        title = ttk.Frame(shell)
+        title.pack(fill="x")
+        ttk.Label(title, text="MuMax-Sonic", style="Title.TLabel").pack(side="left")
+        self.comparison = None
+        self.compare_button = ttk.Button(title, text="音色 A/B 对照", command=self.compare_timbres)
+        self.compare_button.pack(side="right")
         ttk.Label(shell, textvariable=self.subtitle, style="Muted.TLabel").pack(anchor="w", pady=(2, 8))
 
         entries = ttk.Frame(shell)
@@ -299,6 +304,17 @@ class SonicApp:
         ttk.Label(shell, textvariable=self.status, style="Muted.TLabel", wraplength=1100).pack(anchor="w")
         self._sync_mode_controls()
         self._sync_audio_control()
+
+    def compare_timbres(self):
+        from .comparison import ComparisonDialog
+        if self.opening:
+            self.status.set("请等待设备开启后再对照")
+            return
+        if self.comparison and self.comparison.window.winfo_exists():
+            self.comparison.window.lift()
+            return
+        self.mute()
+        self.comparison = ComparisonDialog(self)
 
     def _cancel_preview(self, *_):
         if self.preview_timer is not None:
@@ -445,6 +461,8 @@ class SonicApp:
             self.status.set(f"设备枚举失败：{exc}")
 
     def open_audio(self):
+        if self.comparison and self.comparison.window.winfo_exists():
+            return
         if self.no_audio:
             self.status.set("此窗口以 --no-audio 启动，仅做界面和映射预览")
             return
@@ -1012,6 +1030,8 @@ class SonicApp:
     def close(self):
         self._cancel_preview()
         self.closing = True
+        if self.comparison:
+            self.comparison.cancel.set()
         if self.attachment_dialog is not None and not self.attachment_dialog.closed:
             self.attachment_dialog.close()
         self._aggregation_worker.close()

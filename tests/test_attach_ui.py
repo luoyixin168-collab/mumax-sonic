@@ -241,3 +241,29 @@ def test_preview_stops_on_request_timeout_or_scene_change(app, monkeypatch):
             app.scenario.set('过期数据')
         assert not app.audio_ready and app.preview_timer is None
     assert len(stops) == 3
+
+
+def test_comparison_buttons_start_silent_and_stop_without_changing_scene(app, monkeypatch):
+    import time
+    from mumax_sonic.ui import comparison
+
+    opened = []
+    stopped = threading.Event()
+    monkeypatch.setattr(comparison, 'AudioEngine', lambda: SimpleNamespace(
+        open=lambda config: opened.append(config.timbre),
+        update=lambda frame: None, stop=stopped.set, close=lambda: None))
+    before = app.scenario.get(), app.master.get()
+    app.compare_button.invoke()
+    dialog = app.comparison
+    assert not opened
+    dialog.start_button.invoke()
+    dialog.stop_button.invoke()
+    deadline = time.monotonic() + 2
+    while dialog.running and time.monotonic() < deadline:
+        app.window.update()
+        time.sleep(0.01)
+    assert not dialog.running
+    assert not opened or (opened == ['baseline'] and stopped.is_set())
+    dialog.close()
+    assert before == (app.scenario.get(), app.master.get())
+    assert not app.audio_ready
