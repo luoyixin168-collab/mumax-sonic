@@ -33,6 +33,12 @@ python launch.py --field-demo opposite_pair --no-audio
 
 Captured on Linux under Xvfb with audio disabled. In small windows the top actions stay visible. Use the scrollbars or Tab to reach the remaining controls.
 
+### Compare timbres
+
+Run `python launch.py`, lower system volume, then open **音色 A/B 对照**. Opening the dialog mutes the main window. Choose a moving source, a signed pair or a moving focus, and select reduced harmonics or spectral contrast for B. Click **开始 A/B** for four seconds of baseline A followed by four seconds of B. Stop with Esc or **停止**. Use `python launch.py --no-audio` for a silent walkthrough.
+
+Both passes use the same synthetic track, fixed reference 1 and gain 0.04 divided by two. The normal 220/330 Hz timbre stays unchanged. Record observations in the [listening sheet](docs/timbre-feedback.md).
+
 ## Attach to a running simulation
 
 ```powershell
